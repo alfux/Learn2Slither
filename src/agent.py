@@ -112,7 +112,7 @@ class Agent:
             int: The item on the board after a move.
         """
         self._last_state = interpreter.state(board)
-        rewards = self._mlp.eval(np.atleast_2d(self._last_state))
+        rewards = self._mlp.predict(np.atleast_2d(self._last_state))
         temp = self._temperature if self._learning else self._min_temp
         if np.random.random_sample(1) < temp:
             self._last_action = np.random.randint(0, 4)
@@ -190,15 +190,15 @@ class Agent:
         rewards = self._replay_buffer_rewards[indices]
         discounts = self._replay_buffer_discount[indices]
         nexts = self._replay_buffer_next[indices]
-        replay_rewards = self._mlp.eval(states)
-        next_best_rewards = np.max(self._target_mlp.eval(nexts), axis=1)
+        replay_rewards = self._mlp.predict(states)
+        next_best_rewards = np.max(self._target_mlp.predict(nexts), axis=1)
         targets = rewards + discounts * next_best_rewards
         replay_rewards[np.arange(len(states)), actions] = targets
         states = np.concatenate([states, np.ones((len(states), 1))], axis=1)
         mean_size = self._lengths_buffer[indices].mean()
         ratio = 1 - (mean_size / max_len) ** 2
         self._mlp.learning_rate = self._og_learning_rate * ratio
-        for _ in self._mlp.update(replay_rewards, states):
+        for _ in self._mlp.update(states, replay_rewards):
             self._target_network_i += 1
 
     def _replay_batch(self: Self, max_len: float) -> None:
